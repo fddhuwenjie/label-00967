@@ -39,7 +39,31 @@ class UserController extends BaseController {
     public function delete() {
         Auth::requireRole('admin');
         $id = $this->getParam('id');
-        $this->db->prepare("UPDATE users SET status = 0 WHERE id = ?")->execute([$id]);
-        Response::success(null, '删除成功');
+        
+        // 检查是否为当前用户
+        $auth = Auth::getCurrentUser();
+        if ($auth && $auth['user_id'] == $id) {
+            Response::error('不能删除自己的账号');
+        }
+        
+        // 真正删除用户及相关数据
+        $this->db->beginTransaction();
+        try {
+            // 删除用户相关数据
+            $this->db->prepare("DELETE FROM resource_favorites WHERE user_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM resource_progress WHERE user_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM task_submissions WHERE student_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM case_progress WHERE user_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM forum_replies WHERE author_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM forum_posts WHERE author_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM notifications WHERE user_id = ?")->execute([$id]);
+            // 删除用户
+            $this->db->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
+            $this->db->commit();
+            Response::success(null, '删除成功');
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('删除失败: ' . $e->getMessage());
+        }
     }
 }

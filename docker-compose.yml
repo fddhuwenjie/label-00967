@@ -1,7 +1,7 @@
 services:
   mysql:
-    image: mysql:8.0
-    platform: linux/arm64
+    image: mysql:5.7
+    platform: linux/amd64
     container_name: course_mysql
     environment:
       MYSQL_ROOT_PASSWORD: root123456
@@ -30,6 +30,9 @@ services:
       DB_DATABASE: course_platform
       DB_USERNAME: course_user
       DB_PASSWORD: course123456
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change_this_in_production_env}
+    volumes:
+      - ./backend/uploads:/var/www/html/uploads
     depends_on:
       mysql:
         condition: service_healthy

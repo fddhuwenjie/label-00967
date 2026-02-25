@@ -237,13 +237,13 @@ async function renderForum() {
             <tbody>${data.list.map(p => `
                 <tr>
                     <td>${p.id}</td>
-                    <td>${p.is_top ? '<span class="badge badge-danger">置顶</span> ' : ''}${p.title}</td>
+                    <td>${parseInt(p.is_top) ? '<span class="badge badge-danger">置顶</span> ' : ''}${p.title}</td>
                     <td>${p.author_name || '-'}</td>
                     <td>${p.status === 'approved' ? '<span class="badge badge-success">已审核</span>' : p.status === 'pending' ? '<span class="badge badge-warning">待审核</span>' : '<span class="badge badge-danger">已拒绝</span>'}</td>
                     <td>${p.view_count}</td>
                     <td>${p.reply_count}</td>
                     <td>
-                        <button class="btn btn-sm" onclick="toggleTopPost(${p.id})" title="${p.is_top ? '取消置顶' : '置顶'}">
+                        <button class="btn btn-sm ${parseInt(p.is_top) ? 'btn-warning' : ''}" onclick="toggleTopPost(${p.id})" title="${parseInt(p.is_top) ? '取消置顶' : '置顶'}">
                             <i class="fas fa-thumbtack"></i>
                         </button>
                     </td>

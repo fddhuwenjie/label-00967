@@ -124,7 +124,7 @@ async function renderResourcesPage() {
                     <span class="difficulty-tag difficulty-${item.difficulty}">${diffNames[item.difficulty]}</span>
                     <div>
                         <button class="btn btn-icon btn-secondary" onclick="event.stopPropagation();favoriteResource(${item.id},this)" title="收藏">
-                            <i class="fas ${item.is_favorited ? 'fa-heart' : 'fa-heart'}"></i>
+                            <i class="fas fa-heart" style="${item.is_favorited ? 'color:#ef4444' : ''}"></i>
                         </button>
                         <button class="btn btn-icon btn-primary" onclick="event.stopPropagation();downloadResource(${item.id})" title="下载">
                             <i class="fas fa-download"></i>
@@ -515,12 +515,12 @@ async function renderForumPage(categoryId) {
     try {
         const { data: categories } = await Api.getForumCategories();
         if (!categoryId || categoryId === 'undefined') {
-            mainContent.innerHTML = `<div class="page-header"><h2>交流论坛</h2><p>按知识点分区讨论</p></div><div class="grid grid-2">${categories.map(cat => `<div class="forum-category" onclick="window.location.hash='#/forum/${cat.id}'"><div class="forum-category-icon"><i class="fas ${cat.icon || 'fa-comments'}"></i></div><div class="forum-category-info"><h4>${cat.name}</h4><p>${cat.description || ''}</p><small style="color:var(--text-muted)">${cat.post_count || 0} 个帖子</small></div></div>`).join('')}</div>`;
+            mainContent.innerHTML = `<div class="page-header"><h2>交流论坛</h2><p>按知识点分区讨论</p></div>${categories.length ? `<div class="grid grid-2">${categories.map(cat => `<div class="forum-category" onclick="window.location.hash='#/forum/${cat.id}'"><div class="forum-category-icon"><i class="fas ${cat.icon || 'fa-comments'}"></i></div><div class="forum-category-info"><h4>${cat.name}</h4><p>${cat.description || ''}</p><small style="color:var(--text-muted)">${cat.post_count || 0} 个帖子</small></div></div>`).join('')}</div>` : '<div class="empty-state"><i class="fas fa-comments"></i><p>暂无论坛分区</p></div>'}`;
         } else {
             const category = categories.find(c => c.id == categoryId);
             const { data } = await Api.getForumPosts({ category_id: categoryId, pageSize: 20 });
             const { list } = data;
-            mainContent.innerHTML = `<div class="d-flex justify-between align-center mb-3"><div><a href="#/forum" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回分区</a><h2 class="mt-1">${category?.name || '论坛'}</h2></div>${state.user ? `<button class="btn btn-primary" onclick="showCreatePostModal(${categoryId})"><i class="fas fa-plus"></i> 发帖</button>` : ''}</div>${list.length ? `<div class="post-list">${list.map(post => `<div class="post-item" onclick="window.location.hash='#/forum/post/${post.id}'"><div class="post-header"><div class="post-title">${post.is_top ? '<span class="post-tag" style="background:rgba(239,68,68,0.2);color:#ef4444">置顶</span>' : ''}${post.title}</div></div><div class="post-content">${(post.content || '').substring(0, 120)}...</div><div class="post-footer"><div class="post-author"><span>${post.author_name || '匿名'}</span><span style="color:var(--text-muted)">${formatDate(post.created_at)}</span></div><div class="post-stats"><span><i class="fas fa-eye"></i> ${post.view_count || 0}</span><span><i class="fas fa-comment"></i> ${post.reply_count || 0}</span></div></div></div>`).join('')}</div>` : '<div class="empty-state"><i class="fas fa-comments"></i><p>暂无帖子，快来发表第一篇吧！</p></div>'}`;
+            mainContent.innerHTML = `<div class="d-flex justify-between align-center mb-3"><div><a href="#/forum" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回分区</a><h2 class="mt-1">${category?.name || '论坛'}</h2></div>${state.user ? `<button class="btn btn-primary" onclick="showCreatePostModal(${categoryId})"><i class="fas fa-plus"></i> 发帖</button>` : ''}</div>${list.length ? `<div class="post-list">${list.map(post => `<div class="post-item" onclick="window.location.hash='#/forum/post/${post.id}'"><div class="post-header"><div class="post-title">${parseInt(post.is_top) ? '<span class="post-tag" style="background:rgba(239,68,68,0.2);color:#ef4444">置顶</span>' : ''}${post.title}</div></div><div class="post-content">${(post.content || '').substring(0, 120)}...</div><div class="post-footer"><div class="post-author"><span>${post.author_name || '匿名'}</span><span style="color:var(--text-muted)">${formatDate(post.created_at)}</span></div><div class="post-stats"><span><i class="fas fa-eye"></i> ${post.view_count || 0}</span><span><i class="fas fa-comment"></i> ${post.reply_count || 0}</span></div></div></div>`).join('')}</div>` : '<div class="empty-state"><i class="fas fa-comments"></i><p>暂无帖子，快来发表第一篇吧！</p></div>'}`;
         }
     } catch (error) {
         mainContent.innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>加载失败: ${error.message}</p></div>`;
@@ -607,17 +607,15 @@ async function downloadResource(id) {
     if (!state.user) { showToast('请先登录', 'error'); showLogin(); return; }
     try {
         const { data } = await Api.downloadResource(id);
-        // 创建下载
-        const blob = new Blob([atob(data.content)], { type: data.mime_type || 'text/plain' });
-        const url = URL.createObjectURL(blob);
+        // 使用返回的下载URL
         const a = document.createElement('a');
-        a.href = url;
-        a.download = data.filename || 'download.txt';
+        a.href = data.download_url;
+        a.download = data.filename || 'download';
+        a.target = '_blank';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('下载成功');
+        showToast('开始下载');
     } catch (error) { showToast(error.message, 'error'); }
 }
 
