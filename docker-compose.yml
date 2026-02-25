@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8.0
+    platform: linux/arm64
+    container_name: course_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: course_platform
+      MYSQL_USER: course_user
+      MYSQL_PASSWORD: course123456
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./backend/database:/docker-entrypoint-initdb.d
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: course_backend
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: mysql
+      DB_DATABASE: course_platform
+      DB_USERNAME: course_user
+      DB_PASSWORD: course123456
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend-user:
+    build: ./frontend-user
+    container_name: course_frontend_user
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+
+  frontend-admin:
+    build: ./frontend-admin
+    container_name: course_frontend_admin
+    ports:
+      - "8082:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:

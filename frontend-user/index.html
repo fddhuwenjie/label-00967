@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校企合作课程资源平台</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Mermaid.js for flowchart visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad: false, theme: 'dark', themeVariables: {primaryColor: '#6366f1', primaryTextColor: '#fff', primaryBorderColor: '#818cf8', lineColor: '#6366f1', secondaryColor: '#1a1a2e', tertiaryColor: '#0f0f23'}});</script>
+</head>
+<body>
+    <div id="app">
+        <nav class="navbar">
+            <div class="nav-brand"><i class="fas fa-graduation-cap"></i><span>课程资源平台</span></div>
+            <div class="nav-menu">
+                <a href="#/" class="nav-item active" data-page="home"><i class="fas fa-home"></i> 首页</a>
+                <a href="#/resources" class="nav-item" data-page="resources"><i class="fas fa-folder-open"></i> 资源中心</a>
+                <a href="#/cases" class="nav-item" data-page="cases"><i class="fas fa-project-diagram"></i> 案例学习</a>
+                <a href="#/tasks" class="nav-item" data-page="tasks"><i class="fas fa-tasks"></i> 任务管理</a>
+                <a href="#/forum" class="nav-item" data-page="forum"><i class="fas fa-comments"></i> 交流论坛</a>
+            </div>
+            <div class="nav-user" id="navUser"><button class="btn btn-primary" onclick="showLogin()"><i class="fas fa-sign-in-alt"></i> 登录</button></div>
+        </nav>
+        <main class="main-content" id="mainContent"></main>
+        <footer class="footer"><p>© 2024 校企合作课程资源平台 · 助力产教融合</p></footer>
+    </div>
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>欢迎回来</h3><span class="modal-close" onclick="closeModal('loginModal')">&times;</span></div>
+            <div class="modal-body">
+                <form id="loginForm">
+                    <div class="form-group"><label>用户名</label><input type="text" name="username" required placeholder="请输入用户名"></div>
+                    <div class="form-group"><label>密码</label><input type="password" name="password" required placeholder="请输入密码"></div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">登录</button>
+                </form>
+                <p class="text-center mt-3" style="color:var(--text-muted)">还没有账号？<a href="#" onclick="showRegister()" style="color:var(--primary-light)">立即注册</a></p>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>创建账号</h3><span class="modal-close" onclick="closeModal('registerModal')">&times;</span></div>
+            <div class="modal-body">
+                <form id="registerForm">
+                    <div class="form-group"><label>用户名</label><input type="text" name="username" required></div>
+                    <div class="form-group"><label>密码</label><input type="password" name="password" required></div>
+                    <div class="form-group"><label>真实姓名</label><input type="text" name="real_name" required></div>
+                    <div class="form-group"><label>角色</label><select name="role"><option value="student">学生</option><option value="teacher">教师</option><option value="mentor">企业导师</option></select></div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">注册</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

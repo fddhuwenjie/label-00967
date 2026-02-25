@@ -1,0 +1,229 @@
+# 校企合作课程资源平台
+
+## How to Run
+
+### 方式一：Docker 部署（推荐开发环境）
+
+```bash
+# 启动所有服务
+docker-compose up --build -d
+
+# 查看日志
+docker-compose logs -f
+
+# 停止并清理（重置数据库）
+docker-compose down -v && docker-compose up --build -d
+```
+
+### 方式二：宝塔面板直接部署（生产环境）
+
+#### 1. 环境要求
+- PHP 7.4+（需启用 pdo_mysql、curl 扩展）
+- MySQL 5.7+
+- Apache/Nginx
+
+#### 2. 数据库配置
+```bash
+# 登录 MySQL
+mysql -u root -p
+
+# 创建数据库
+CREATE DATABASE course_platform CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+# 导入初始数据
+mysql -u root -p course_platform < backend/database/init.sql
+```
+
+#### 3. 后端配置
+```bash
+# 复制后端文件到网站目录
+cp -r backend/* /www/wwwroot/your-domain/
+
+# 创建必要目录
+mkdir -p /www/wwwroot/your-domain/uploads
+mkdir -p /www/wwwroot/your-domain/cache/ratelimit
+chmod 755 /www/wwwroot/your-domain/uploads
+chmod 755 /www/wwwroot/your-domain/cache
+```
+
+修改 `config/database.php` 中的数据库连接信息。
+
+#### 4. 环境变量配置（安全）
+在宝塔面板 PHP 配置或 `.htaccess` 中设置：
+```apache
+SetEnv JWT_SECRET_KEY "your-secure-random-key-here"
+SetEnv DB_HOST "localhost"
+SetEnv DB_DATABASE "course_platform"
+SetEnv DB_USERNAME "your_db_user"
+SetEnv DB_PASSWORD "your_db_password"
+
+# SSO配置（可选）
+SetEnv SSO_ENABLED "false"
+SetEnv SSO_TYPE "cas"
+SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
+```
+
+#### 5. 前端部署
+修改前端 `js/api.js` 中的 API 地址后部署：
+```javascript
+const API_BASE = 'https://api.your-domain/api';
+```
+
+#### 6. 配置定时任务
+```bash
+# 每日凌晨2点备份数据库
+0 2 * * * /www/wwwroot/your-domain/scripts/backup.sh >> /var/log/backup.log 2>&1
+
+# 每小时清理限流缓存
+0 * * * * php -r "require '/www/wwwroot/your-domain/api/helpers/RateLimiter.php'; RateLimiter::cleanup();"
+```
+
+## Services
+
+| 服务 | Docker 地址 | 说明 |
+|------|-------------|------|
+| 用户前端 | http://localhost:8081 | 学生/教师/导师使用 |
+| 管理后台 | http://localhost:8082 | 管理员使用 |
+| 后端 API | http://localhost:8080 | RESTful API |
+| MySQL | localhost:3307 | 数据库 |
+
+## 测试账号
+
+> ⚠️ 生产环境部署后请立即修改所有默认密码！
+
+**所有账号的默认密码均为：`password`**
+
+### 管理员账号
+
+| 用户名 | 密码 | 角色 | 说明 |
+|--------|------|------|------|
+| admin | password | 管理员 | 系统管理，可访问管理后台 |
+
+### 教师账号
+
+| 用户名 | 密码 | 姓名 | 说明 |
+|--------|------|------|------|
+| teacher | password | 张老师 | 兼容旧账号 |
+| teacher1 | password | 张明华 | 授课教师 |
+| teacher2 | password | 李秀英 | 授课教师 |
+
+### 企业导师账号
+
+| 用户名 | 密码 | 姓名 | 所属企业 |
+|--------|------|------|----------|
+| mentor | password | 李导师 | 兼容旧账号 |
+| mentor1 | password | 王建国 | 华为技术有限公司 |
+| mentor2 | password | 刘志强 | 阿里巴巴集团 |
+| mentor3 | password | 陈伟 | 腾讯科技 |
+
+### 学生账号
+
+| 用户名 | 密码 | 班级 | 说明 |
+|--------|------|------|------|
+| student | password | - | 兼容旧账号（王同学） |
+| stu_2101_01 ~ stu_2101_40 | password | 软件2101班 | 40名学生 |
+| stu_2102_01 ~ stu_2102_40 | password | 软件2102班 | 40名学生 |
+| stu_2103_01 ~ stu_2103_40 | password | 计科2101班 | 40名学生 |
+
+### 初始数据量
+
+| 数据类型 | 数量 | 说明 |
+|----------|------|------|
+| 班级 | 3个 | 软件2101班、软件2102班、计科2101班 |
+| 学生 | 120人 | 每班40人 |
+| 教师 | 2人 | 张明华、李秀英 |
+| 企业导师 | 3人 | 来自华为、阿里、腾讯 |
+| 课件资源 | 15套 | 软件工程全流程课件 |
+| 视频教程 | 5部 | 需求分析、Git、敏捷开发等 |
+| 案例文档 | 8份 | 电商、医院、教育等系统文档 |
+| 工具模板 | 10个 | 项目计划、SRS、测试用例等模板 |
+| 企业案例 | 3个 | 农业信息化、电商平台、校园APP |
+| 决策点 | 22个 | 覆盖所有案例阶段 |
+
+## 题目内容
+
+### 项目目标
+
+1. **统一课程资源中心** ✅
+   - 整合教学资源（课件15套、视频教程5部、案例文档8份、工具模板10个，共38个资源）
+   - 支持按知识点、资源类型、难度等级多维度分类
+   - 提供关键词检索、收藏、一键下载功能
+   - 支持课件在线预览、视频断点续播
+
+2. **企业项目案例在线模拟学习** ✅
+   - 拆解3个企业真实项目流程
+   - 以流程图+场景文字+互动选择题呈现
+   - 学生模拟项目经理角色，系统实时反馈
+
+3. **师生企三方互动机制** ✅
+   - 任务发布-接收-提交-批阅-反馈闭环
+   - 支持定向发布（全班级/指定学生）
+   - 分类交流论坛（按知识点分区）
+   - 教师审核内容、热门问题置顶
+
+### 功能模块
+
+| 模块 | 功能 | 状态 |
+|------|------|------|
+| 资源中心 | 多维度筛选、在线预览、断点续播、收藏下载 | ✅ |
+| 案例学习 | 流程图展示、决策模拟、进度保存、成绩统计 | ✅ |
+| 任务管理 | 定向发布、批量批阅、班级成绩报表 | ✅ |
+| 交流论坛 | 主题发帖、教师审核、热门置顶 | ✅ |
+| 用户认证 | 本地登录、SSO对接（CAS/OAuth2） | ✅ |
+| 文件上传 | 单文件、批量上传、分片断点续传 | ✅ |
+
+### 安全特性
+
+- JWT 密钥从环境变量读取
+- 密码加盐哈希存储（bcrypt）
+- IP 访问限流（每分钟100次）
+- 高频访问监控与黑名单
+- 每日自动备份（保留30天）
+- 论坛内容教师审核机制
+
+### 压力测试
+
+运行压力测试脚本验证系统性能：
+```bash
+# 安装 Apache Bench
+# macOS: brew install httpd
+# Ubuntu: apt-get install apache2-utils
+
+# 运行测试（100并发，1000请求）
+./backend/scripts/pressure_test.sh
+
+# 自定义参数
+CONCURRENT=200 REQUESTS=2000 ./backend/scripts/pressure_test.sh
+```
+
+性能指标要求：
+- 每秒处理请求数 > 100
+- 平均响应时间 < 3000ms
+- 失败请求数 = 0
+
+### 技术栈
+
+- 后端：PHP 7.4 + Apache
+- 数据库：MySQL 5.7/8.0
+- 前端：原生 HTML/CSS/JavaScript + Mermaid.js
+- 部署：Docker Compose / 宝塔面板
+
+### API 文档
+
+主要接口列表：
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| /auth/login | POST | 用户登录 |
+| /auth/sso-login | GET | SSO登录跳转 |
+| /resources | GET | 资源列表（支持筛选） |
+| /resources/preview | GET | 资源预览 |
+| /resources/save-progress | POST | 保存播放进度 |
+| /cases | GET | 案例列表 |
+| /cases/stage | GET | 获取案例阶段 |
+| /tasks | GET | 任务列表 |
+| /tasks/class-report | GET | 班级成绩报表 |
+| /forum/posts | GET | 论坛帖子 |
+| /forum/audit | POST | 审核帖子 |
+| /upload/batch | POST | 批量上传 |
+| /upload/init-chunk | POST | 分片上传初始化 |
