@@ -1,4 +1,7 @@
 <?php
+// 全局错误处理
+require_once __DIR__ . '/error_handler.php';
+
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
