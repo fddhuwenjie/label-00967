@@ -49,8 +49,9 @@ class UserController extends BaseController {
         // 真正删除用户及相关数据
         $this->db->beginTransaction();
         try {
-            // 删除用户相关数据
+            // 删除用户相关数据 - 按正确的表名
             $this->db->prepare("DELETE FROM resource_favorites WHERE user_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM user_favorites WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM resource_progress WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM task_submissions WHERE student_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM case_progress WHERE user_id = ?")->execute([$id]);
@@ -58,7 +59,13 @@ class UserController extends BaseController {
             $this->db->prepare("DELETE FROM forum_posts WHERE author_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM notifications WHERE user_id = ?")->execute([$id]);
             // 删除用户
-            $this->db->prepare("DELETE FROM users WHERE id = ?")->execute([$id]);
+            $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
+            $stmt->execute([$id]);
+            
+            if ($stmt->rowCount() === 0) {
+                throw new Exception('用户不存在');
+            }
+            
             $this->db->commit();
             Response::success(null, '删除成功');
         } catch (Exception $e) {

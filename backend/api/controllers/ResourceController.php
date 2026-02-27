@@ -281,9 +281,15 @@ class ResourceController extends BaseController {
         
         // 检查文件是否存在
         if (!file_exists($fullPath)) {
+            // 如果是相对路径，构造一个可访问的URL
+            $downloadUrl = $filePath;
+            // 如果路径不以http开头，且不以/开头，添加uploads前缀
+            if (!preg_match('/^https?:\/\//', $filePath) && strpos($filePath, '/') !== 0) {
+                $downloadUrl = '/api/uploads/' . $filePath;
+            }
             // 返回下载URL让前端处理
             Response::success([
-                'download_url' => $filePath,
+                'download_url' => $downloadUrl,
                 'filename' => $resource['title'] . '.' . pathinfo($filePath, PATHINFO_EXTENSION),
                 'file_size' => $resource['file_size'],
                 'file_type' => $resource['file_type']
