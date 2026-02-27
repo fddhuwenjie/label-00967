@@ -442,3 +442,33 @@ async function gradeSubmission(event, submissionId) {
         showToast('批阅成功'); renderTasks();
     } catch (error) { showToast(error.message, 'error'); }
 }
+
+
+// 移动端侧边栏切换
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('show');
+    
+    // 创建或移除遮罩层
+    let overlay = document.querySelector('.sidebar-overlay');
+    if (sidebar.classList.contains('show')) {
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.className = 'sidebar-overlay show';
+            overlay.onclick = () => toggleSidebar();
+            document.body.appendChild(overlay);
+        }
+    } else {
+        overlay?.remove();
+    }
+}
+
+// 点击导航项后自动关闭侧边栏
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.sidebar-nav .nav-item')) {
+        const sidebar = document.getElementById('sidebar');
+        if (window.innerWidth <= 768 && sidebar.classList.contains('show')) {
+            toggleSidebar();
+        }
+    }
+});

@@ -15,7 +15,8 @@
     <div id="app">
         <nav class="navbar">
             <div class="nav-brand"><i class="fas fa-graduation-cap"></i><span>课程资源平台</span></div>
-            <div class="nav-menu">
+            <button class="nav-toggle" id="navToggle" onclick="toggleMobileMenu()"><i class="fas fa-bars"></i></button>
+            <div class="nav-menu" id="navMenu">
                 <a href="#/" class="nav-item active" data-page="home"><i class="fas fa-home"></i> 首页</a>
                 <a href="#/resources" class="nav-item" data-page="resources"><i class="fas fa-folder-open"></i> 资源中心</a>
                 <a href="#/cases" class="nav-item" data-page="cases"><i class="fas fa-project-diagram"></i> 案例学习</a>

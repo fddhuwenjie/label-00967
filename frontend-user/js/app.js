@@ -645,3 +645,22 @@ async function createPost(event, categoryId) {
     const form = event.target;
     try { await Api.createPost({ category_id: categoryId, title: form.title.value, content: form.content.value }); document.getElementById('createPostModal').remove(); showToast('发布成功'); renderForumPage(categoryId); } catch (error) { showToast(error.message, 'error'); }
 }
+
+// 移动端菜单切换
+function toggleMobileMenu() {
+    const navMenu = document.getElementById('navMenu');
+    navMenu.classList.toggle('show');
+}
+
+// 点击导航项后自动关闭移动端菜单
+document.addEventListener('click', (e) => {
+    const navMenu = document.getElementById('navMenu');
+    const navToggle = document.getElementById('navToggle');
+    if (e.target.closest('.nav-item')) {
+        navMenu.classList.remove('show');
+    }
+    // 点击菜单外部区域关闭菜单
+    if (!e.target.closest('.nav-menu') && !e.target.closest('.nav-toggle') && navMenu.classList.contains('show')) {
+        navMenu.classList.remove('show');
+    }
+});

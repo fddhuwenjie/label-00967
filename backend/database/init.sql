@@ -52,7 +52,12 @@ CREATE TABLE IF NOT EXISTS resources (
     view_count INT DEFAULT 0,
     download_count INT DEFAULT 0,
     status TINYINT DEFAULT 1,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_type (type),
+    INDEX idx_difficulty (difficulty),
+    INDEX idx_status (status),
+    INDEX idx_created (created_at),
+    FULLTEXT INDEX idx_title_desc (title, description)
 );
 
 -- 用户收藏表
@@ -177,7 +182,11 @@ CREATE TABLE IF NOT EXISTS forum_posts (
     reply_count INT DEFAULT 0,
     is_top TINYINT DEFAULT 0,
     status ENUM('pending','approved','rejected') DEFAULT 'pending',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_category (category_id),
+    INDEX idx_user (user_id),
+    INDEX idx_status (status),
+    INDEX idx_top_created (is_top, created_at)
 );
 
 -- 论坛回复表
