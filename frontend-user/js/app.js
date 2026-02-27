@@ -607,15 +607,35 @@ async function downloadResource(id) {
     if (!state.user) { showToast('请先登录', 'error'); showLogin(); return; }
     try {
         const { data } = await Api.downloadResource(id);
-        // 使用返回的下载URL
-        const a = document.createElement('a');
-        a.href = data.download_url;
-        a.download = data.filename || 'download';
-        a.target = '_blank';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        showToast('开始下载');
+        // 显示模拟下载提示弹窗
+        const modal = document.createElement('div');
+        modal.className = 'modal show';
+        modal.id = 'downloadModal';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:480px;text-align:center">
+                <div class="modal-header">
+                    <h3><i class="fas fa-info-circle" style="color:var(--primary-light);margin-right:8px"></i>下载提示</h3>
+                    <span class="modal-close" onclick="this.closest('.modal').remove()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div style="font-size:4rem;margin-bottom:20px;color:var(--primary-light)"><i class="fas fa-file-download"></i></div>
+                    <p style="font-size:1.1rem;margin-bottom:12px;color:var(--text-primary)">资源：${data.filename || '未知文件'}</p>
+                    <p style="color:var(--text-muted);margin-bottom:24px;line-height:1.6">
+                        当前为演示环境，资源文件为模拟数据。<br>
+                        实际部署后，此处将下载真实文件。
+                    </p>
+                    <div style="background:rgba(99,102,241,0.1);border-radius:12px;padding:16px;margin-bottom:24px">
+                        <p style="color:var(--text-secondary);font-size:0.9rem">
+                            <i class="fas fa-check-circle" style="color:#10b981;margin-right:6px"></i>下载次数已记录
+                        </p>
+                    </div>
+                    <button class="btn btn-primary btn-lg" onclick="this.closest('.modal').remove()">
+                        <i class="fas fa-check"></i> 我知道了
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
     } catch (error) { showToast(error.message, 'error'); }
 }
 
