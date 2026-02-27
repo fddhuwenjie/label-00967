@@ -39,16 +39,39 @@ mysql -u root -p course_platform < backend/database/init.sql
 # 复制后端文件到网站目录
 cp -r backend/* /www/wwwroot/your-domain/
 
-# 创建必要目录
+# 创建必要目录并设置权限（关键！）
 mkdir -p /www/wwwroot/your-domain/uploads
 mkdir -p /www/wwwroot/your-domain/cache/ratelimit
-chmod 755 /www/wwwroot/your-domain/uploads
-chmod 755 /www/wwwroot/your-domain/cache
+chown -R www:www /www/wwwroot/your-domain/uploads
+chown -R www:www /www/wwwroot/your-domain/cache
+chmod -R 755 /www/wwwroot/your-domain/uploads
+chmod -R 755 /www/wwwroot/your-domain/cache
 ```
+
+> ⚠️ **重要**：必须确保 `www` 用户对 `uploads` 和 `cache` 目录有写入权限，否则上传和限流功能会报错。
 
 修改 `config/database.php` 中的数据库连接信息。
 
-#### 4. 环境变量配置（安全）
+#### 4. Nginx 伪静态配置（关键！）
+
+在宝塔面板网站设置 → 伪静态中添加以下规则：
+
+```nginx
+location /api {
+    try_files $uri $uri/ /api/index.php?$query_string;
+}
+
+location ~ \.php$ {
+    fastcgi_pass unix:/tmp/php-cgi-74.sock;
+    fastcgi_index index.php;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    include fastcgi_params;
+}
+```
+
+> 如果使用 Apache，项目已包含 `.htaccess` 文件，确保启用 `mod_rewrite` 模块即可。
+
+#### 5. 环境变量配置（安全）
 在宝塔面板 PHP 配置或 `.htaccess` 中设置：
 ```apache
 SetEnv JWT_SECRET_KEY "your-secure-random-key-here"
@@ -63,13 +86,18 @@ SetEnv SSO_TYPE "cas"
 SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
 ```
 
-#### 5. 前端部署
-修改前端 `js/api.js` 中的 API 地址后部署：
+#### 6. 前端部署
+
+> ⚠️ **部署前必须修改**：将前端 `js/api.js` 中的 `API_BASE` 改为实际服务器地址
+
 ```javascript
-const API_BASE = 'https://api.your-domain/api';
+// frontend-user/js/api.js 和 frontend-admin/js/api.js
+const API_BASE = 'https://your-domain.com/api';  // 改为实际域名
 ```
 
-#### 6. 配置定时任务
+前端为纯静态文件，可直接部署到宝塔面板的静态网站或 CDN。
+
+#### 7. 配置定时任务
 ```bash
 # 每日凌晨2点备份数据库
 0 2 * * * /www/wwwroot/your-domain/scripts/backup.sh >> /var/log/backup.log 2>&1

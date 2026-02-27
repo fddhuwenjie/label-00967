@@ -274,7 +274,7 @@ class ResourceController extends BaseController {
         
         // 如果是相对路径，转换为绝对路径
         if (strpos($filePath, '/') === 0) {
-            $fullPath = __DIR__ . '/../..' . $filePath;
+            $fullPath = __DIR__ . '/../../..' . $filePath;
         } else {
             $fullPath = __DIR__ . '/../../uploads/' . $filePath;
         }
