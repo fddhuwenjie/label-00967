@@ -77,6 +77,11 @@ class UploadController extends BaseController {
             Response::error('参数不完整');
         }
         
+        // 文件大小校验：不超过200MB
+        if ($data['filesize'] > 200 * 1024 * 1024) {
+            Response::error('文件大小不能超过200MB');
+        }
+        
         $ext = strtolower(pathinfo($data['filename'], PATHINFO_EXTENSION));
         if (!in_array($ext, $this->allowedTypes)) {
             Response::error('不支持的文件类型');

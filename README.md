@@ -88,12 +88,11 @@ SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
 
 #### 6. 前端部署
 
-> ⚠️ **部署前必须修改**：将前端 `js/api.js` 中的 `API_BASE` 改为实际服务器地址
+前端 API 地址已实现自适应：
+- 本地开发（localhost）：自动使用 `/api`
+- 生产环境：自动使用 `当前域名/api`
 
-```javascript
-// frontend-user/js/api.js 和 frontend-admin/js/api.js
-const API_BASE = 'https://your-domain.com/api';  // 改为实际域名
-```
+> 💡 **无需手动修改**：前端会自动检测当前域名，只有在跨域部署（前后端不同域名）时才需要手动修改 `js/api.js` 中的 `API_BASE`。
 
 前端为纯静态文件，可直接部署到宝塔面板的静态网站或 CDN。
 

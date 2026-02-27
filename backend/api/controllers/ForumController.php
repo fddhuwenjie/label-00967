@@ -85,12 +85,60 @@ class ForumController extends BaseController {
         $this->db->prepare("INSERT INTO forum_replies (post_id, user_id, content, parent_id, status) VALUES (?, ?, ?, ?, ?)")
             ->execute([$data['post_id'], $auth['user_id'], $data['content'], $data['parent_id'] ?? 0, $status]);
         
+        $replyId = $this->db->lastInsertId();
+        
         if ($status === 'approved') {
             $this->db->prepare("UPDATE forum_posts SET reply_count = reply_count + 1 WHERE id = ?")->execute([$data['post_id']]);
         }
         
+        // 发送通知
+        $this->sendReplyNotifications($data, $auth, $replyId);
+        
         $message = $status === 'approved' ? '回复成功' : '回复成功，等待教师审核';
         Response::success(['status' => $status], $message);
+    }
+    
+    /**
+     * 发送回复通知
+     */
+    private function sendReplyNotifications($data, $auth, $replyId) {
+        $notifyUserIds = [];
+        
+        // 1. 通知帖子作者
+        $stmt = $this->db->prepare("SELECT user_id, title FROM forum_posts WHERE id = ?");
+        $stmt->execute([$data['post_id']]);
+        $post = $stmt->fetch();
+        if ($post && $post['user_id'] != $auth['user_id']) {
+            $notifyUserIds[$post['user_id']] = '您的帖子"' . mb_substr($post['title'], 0, 20) . '..."收到了新回复';
+        }
+        
+        // 2. 如果是回复某条评论，通知原评论作者
+        if (!empty($data['parent_id']) && $data['parent_id'] > 0) {
+            $stmt = $this->db->prepare("SELECT user_id FROM forum_replies WHERE id = ?");
+            $stmt->execute([$data['parent_id']]);
+            $parentReply = $stmt->fetch();
+            if ($parentReply && $parentReply['user_id'] != $auth['user_id'] && !isset($notifyUserIds[$parentReply['user_id']])) {
+                $notifyUserIds[$parentReply['user_id']] = '您的评论收到了新回复';
+            }
+        }
+        
+        // 3. 解析内容中的 @用户名
+        if (preg_match_all('/@(\S+)/', $data['content'], $matches)) {
+            foreach ($matches[1] as $username) {
+                $stmt = $this->db->prepare("SELECT id FROM users WHERE username = ? OR real_name = ?");
+                $stmt->execute([$username, $username]);
+                $mentionedUser = $stmt->fetch();
+                if ($mentionedUser && $mentionedUser['id'] != $auth['user_id'] && !isset($notifyUserIds[$mentionedUser['id']])) {
+                    $notifyUserIds[$mentionedUser['id']] = $auth['real_name'] . ' 在论坛中@了您';
+                }
+            }
+        }
+        
+        // 插入通知记录
+        $stmt = $this->db->prepare("INSERT INTO notifications (user_id, title, content, type) VALUES (?, ?, ?, 'forum')");
+        foreach ($notifyUserIds as $userId => $content) {
+            $stmt->execute([$userId, '论坛消息', $content]);
+        }
     }
     
     /**
