@@ -629,14 +629,27 @@ async function downloadResource(id) {
                             <i class="fas fa-check-circle" style="color:#10b981;margin-right:6px"></i>下载次数已记录
                         </p>
                     </div>
-                    <button class="btn btn-primary btn-lg" onclick="this.closest('.modal').remove()">
-                        <i class="fas fa-check"></i> 我知道了
+                    <button class="btn btn-primary btn-lg" onclick="confirmDownload(this, '${data.download_url || '#'}', '${data.filename || 'download'}')">
+                        <i class="fas fa-download"></i> 我知道了，开始下载
                     </button>
                 </div>
             </div>
         `;
         document.body.appendChild(modal);
     } catch (error) { showToast(error.message, 'error'); }
+}
+
+function confirmDownload(btn, url, filename) {
+    btn.closest('.modal').remove();
+    // 触发下载
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('开始下载');
 }
 
 async function completeCase(caseId) {
