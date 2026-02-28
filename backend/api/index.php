@@ -74,6 +74,7 @@ $routes = [
     'cases/submit-decision' => 'CaseController@submitDecision',
     'cases/complete' => 'CaseController@complete',
     'cases/progress' => 'CaseController@progress',
+    'cases/reset-progress' => 'CaseController@resetProgress',
     'tasks' => 'TaskController@index',
     'tasks/show' => 'TaskController@show',
     'tasks/create' => 'TaskController@create',

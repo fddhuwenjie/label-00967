@@ -199,4 +199,21 @@ class CaseController extends BaseController {
             'completed_at' => $progress['completed_at']
         ]);
     }
+
+    // 重置案例进度（重新学习）
+    public function resetProgress() {
+        $auth = Auth::requireLogin();
+        $data = $this->getJsonInput();
+        $caseId = $data['case_id'];
+        
+        // 删除现有进度
+        $this->db->prepare("DELETE FROM case_progress WHERE user_id = ? AND case_id = ?")
+            ->execute([$auth['user_id'], $caseId]);
+        
+        // 创建新的进度记录
+        $this->db->prepare("INSERT INTO case_progress (user_id, case_id, current_stage, completed_stages, decision_records, score, status) VALUES (?, ?, 1, '[]', '{}', 0, 'in_progress')")
+            ->execute([$auth['user_id'], $caseId]);
+        
+        Response::success(null, '进度已重置');
+    }
 }

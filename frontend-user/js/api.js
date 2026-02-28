@@ -44,6 +44,7 @@ class Api {
     static getCaseStage(case_id, stage_order) { return this.get('/cases/stage', { case_id, stage_order }); }
     static submitDecision(case_id, decision_id, selected_option) { return this.post('/cases/submit-decision', { case_id, decision_id, selected_option }); }
     static completeCase(case_id) { return this.post('/cases/complete', { case_id }); }
+    static resetCaseProgress(case_id) { return this.post('/cases/reset-progress', { case_id }); }
     static getCaseProgress(case_id) { return this.get('/cases/progress', { case_id }); }
     static getTasks(params = {}) { return this.get('/tasks', params); }
     static getTask(id) { return this.get('/tasks/show', { id }); }

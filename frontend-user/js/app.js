@@ -280,6 +280,46 @@ async function renderCaseDetailPage(caseId, stageOrder = 1) {
     const progress = stageData.progress || {};
     const stages = caseData.stages || [];
     
+    // 如果案例已完成，显示成绩页面
+    if (progress.status === 'completed') {
+        const totalDecisions = caseData.total_stages * 2; // 假设每阶段约2个决策点
+        const correctCount = Math.round((progress.score || 0) / 10); // 估算正确数
+        const accuracy = totalDecisions > 0 ? Math.round(correctCount / totalDecisions * 100) : 100;
+        mainContent.innerHTML = `
+            <div class="d-flex justify-between align-center mb-3">
+                <div>
+                    <a href="#/cases" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回案例列表</a>
+                    <h2 class="mt-1">${caseData.title}</h2>
+                </div>
+            </div>
+            <div class="card" style="text-align:center;padding:40px">
+                <div style="font-size:5rem;margin-bottom:20px">🏆</div>
+                <h3 style="color:var(--text-secondary);margin-bottom:10px">案例学习已完成</h3>
+                <div style="font-size:3rem;font-weight:700;color:#10b981;margin-bottom:10px">${progress.score || 0} 分</div>
+                <div style="color:var(--text-secondary);margin-bottom:30px">完成时间: ${progress.completed_at ? formatDate(progress.completed_at) : '已完成'}</div>
+                <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);gap:16px;max-width:400px;margin:0 auto 30px">
+                    <div style="padding:20px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                        <div style="font-size:1.8rem;font-weight:600">${caseData.total_stages}</div>
+                        <div style="color:var(--text-muted);font-size:0.85rem">完成阶段</div>
+                    </div>
+                    <div style="padding:20px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                        <div style="font-size:1.8rem;font-weight:600;color:#10b981">${progress.score || 0}</div>
+                        <div style="color:var(--text-muted);font-size:0.85rem">获得积分</div>
+                    </div>
+                    <div style="padding:20px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                        <div style="font-size:1.8rem;font-weight:600;color:#6366f1">${caseData.estimated_time}分钟</div>
+                        <div style="color:var(--text-muted);font-size:0.85rem">预计用时</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-center gap-2">
+                    <a href="#/cases" class="btn btn-primary btn-lg"><i class="fas fa-list"></i> 返回案例列表</a>
+                    <button class="btn btn-secondary btn-lg" onclick="restartCase(${caseId})"><i class="fas fa-redo"></i> 重新学习</button>
+                </div>
+            </div>
+        `;
+        return;
+    }
+    
     // 初始化当前阶段的答案存储
     if (!state.caseAnswers[caseId]) state.caseAnswers[caseId] = {};
     if (!state.caseAnswers[caseId][stageOrder]) state.caseAnswers[caseId][stageOrder] = {};
@@ -489,6 +529,11 @@ async function submitStageAnswers(caseId, stageOrder, totalStages) {
 async function renderTasksPage() {
     const mainContent = document.getElementById('mainContent');
     if (!state.user) { mainContent.innerHTML = `<div class="page-header"><h2>任务管理</h2></div><div class="empty-state"><i class="fas fa-lock"></i><p>请先登录后查看任务</p><button class="btn btn-primary mt-2" onclick="showLogin()">立即登录</button></div>`; return; }
+    // 只有学生角色可以查看任务
+    if (state.user.role !== 'student') { 
+        mainContent.innerHTML = `<div class="page-header"><h2>任务管理</h2></div><div class="empty-state"><i class="fas fa-user-graduate"></i><p>任务管理仅对学生开放</p><p style="color:var(--text-muted);margin-top:8px">教师和管理员请前往管理后台查看任务</p></div>`; 
+        return; 
+    }
     const { data } = await Api.getTasks({ pageSize: 20 });
     const { list } = data;
     const statusNames = { submitted: '已提交', graded: '已批阅', pending: '待提交' };
@@ -497,6 +542,7 @@ async function renderTasksPage() {
 
 async function renderTaskDetailPage(taskId) {
     if (!state.user) { showToast('请先登录', 'error'); showLogin(); return; }
+    if (state.user.role !== 'student') { showToast('任务管理仅对学生开放', 'error'); window.location.hash = '#/'; return; }
     const mainContent = document.getElementById('mainContent');
     const { data: task } = await Api.getTask(taskId);
     mainContent.innerHTML = `<a href="#/tasks" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回任务列表</a><h2 class="mt-1 mb-3">${task.title}</h2><div class="grid grid-2"><div class="card"><div class="card-header"><i class="fas fa-file-alt"></i> 任务内容</div><div class="card-body"><div style="color:var(--text-secondary);line-height:1.8">${task.content}</div><div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border-light);color:var(--text-muted)"><p><i class="fas fa-user"></i> 发布者: ${task.creator_name}</p><p><i class="fas fa-clock"></i> 截止: ${task.deadline ? formatDate(task.deadline) : '无限制'}</p><p><i class="fas fa-star"></i> 满分: ${task.max_score}分</p></div></div></div><div class="card"><div class="card-header"><i class="fas fa-paper-plane"></i> 我的提交</div><div class="card-body">${task.my_submission?.status === 'graded' ? `<div style="padding:20px;background:rgba(16,185,129,0.1);border-radius:12px;margin-bottom:20px"><p style="font-size:1.5rem;font-weight:700;color:#10b981">${task.my_submission.score}/${task.max_score}</p><p style="color:var(--text-secondary);margin-top:8px">反馈: ${task.my_submission.feedback || '无'}</p></div>` : ''}<form onsubmit="submitTaskForm(event, ${taskId})"><div class="form-group"><label>提交内容</label><textarea name="content" rows="8" placeholder="请输入作业内容...">${task.my_submission?.content || ''}</textarea></div><button type="submit" class="btn btn-primary btn-block">${task.my_submission ? '重新提交' : '提交作业'}</button></form></div></div></div>`;
@@ -663,6 +709,19 @@ async function completeCase(caseId) {
         document.body.appendChild(modal);
     } catch (error) {
         showToast(error.message, 'error');
+    }
+}
+
+// 重新学习案例（重置进度）
+async function restartCase(caseId) {
+    if (!confirm('确定要重新学习此案例吗？当前进度和成绩将被重置。')) return;
+    try {
+        await Api.resetCaseProgress(caseId);
+        showToast('已重置，开始重新学习');
+        state.caseAnswers[caseId] = {}; // 清空本地答案缓存
+        window.location.hash = `#/cases/${caseId}/1`;
+    } catch (error) {
+        showToast(error.message || '重置失败', 'error');
     }
 }
 
