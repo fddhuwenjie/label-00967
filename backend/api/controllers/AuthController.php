@@ -27,8 +27,10 @@ class AuthController extends BaseController {
         $stmt = $this->db->prepare("SELECT id FROM users WHERE username = ?");
         $stmt->execute([$data['username']]);
         if ($stmt->fetch()) Response::error('用户名已存在');
+        // 前台注册只能是学生角色，教师和导师由管理员创建
+        $role = 'student';
         $stmt = $this->db->prepare("INSERT INTO users (username, password, real_name, email, role) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([$data['username'], password_hash($data['password'], PASSWORD_DEFAULT), $data['real_name'] ?? '', $data['email'] ?? '', $data['role'] ?? 'student']);
+        $stmt->execute([$data['username'], password_hash($data['password'], PASSWORD_DEFAULT), $data['real_name'] ?? '', $data['email'] ?? '', $role]);
         
         $this->log('register', 'user', "新用户注册: {$data['username']}", $this->db->lastInsertId());
         Response::success(null, '注册成功');

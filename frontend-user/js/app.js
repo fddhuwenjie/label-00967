@@ -13,6 +13,11 @@ function updateNavUser() {
     } else {
         navUser.innerHTML = `<button class="btn btn-primary" onclick="showLogin()"><i class="fas fa-sign-in-alt"></i> 登录</button>`;
     }
+    // 根据角色显示/隐藏任务管理导航（仅学生可见）
+    const tasksNav = document.querySelector('.nav-item[data-page="tasks"]');
+    if (tasksNav) {
+        tasksNav.style.display = (user && user.role === 'student') ? '' : 'none';
+    }
 }
 
 function handleRoute() {
