@@ -114,7 +114,8 @@ class TaskController extends BaseController {
     }
 
     public function grade() {
-        Auth::requireRole(['admin', 'teacher', 'mentor']);
+        // 只有管理员可以批阅任务
+        Auth::requireRole(['admin']);
         $data = $this->getJsonInput();
         $this->db->prepare("UPDATE task_submissions SET score = ?, feedback = ?, status = 'graded', graded_at = NOW() WHERE id = ?")
             ->execute([$data['score'], $data['feedback'] ?? '', $data['submission_id']]);
