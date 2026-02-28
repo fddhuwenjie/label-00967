@@ -248,7 +248,9 @@ async function renderUsers() {
     const { data } = await Api.getUsers({ pageSize: 50 });
     const roleNames = { admin: '管理员', teacher: '教师', mentor: '企业导师', student: '学生' };
     const hasData = data.list && data.list.length > 0;
-    document.getElementById('mainContent').innerHTML = `<div class="toolbar"><button class="btn btn-primary" onclick="showCreateUserModal()"><i class="fas fa-plus"></i> 添加用户</button></div>${hasData ? `<div class="table-responsive"><table class="table"><thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>${data.list.map(u => `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.real_name || '-'}</td><td>${roleNames[u.role]}</td><td>${u.status == 1 ? '<span class="badge badge-success">正常</span>' : '<span class="badge badge-danger">禁用</span>'}</td><td><button class="btn btn-sm" onclick="deleteUser(${u.id})"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><i class="fas fa-users"></i><p>暂无用户数据</p></div>'}`;
+    // 保存用户列表供编辑使用
+    window.usersList = data.list || [];
+    document.getElementById('mainContent').innerHTML = `<div class="toolbar"><button class="btn btn-primary" onclick="showCreateUserModal()"><i class="fas fa-plus"></i> 添加用户</button></div>${hasData ? `<div class="table-responsive"><table class="table"><thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>${data.list.map(u => `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.real_name || '-'}</td><td>${roleNames[u.role]}</td><td>${u.status == 1 ? '<span class="badge badge-success">正常</span>' : '<span class="badge badge-danger">禁用</span>'}</td><td><button class="btn btn-sm" onclick="showEditUserModal(${u.id})" title="编辑"><i class="fas fa-edit"></i></button> <button class="btn btn-sm" onclick="deleteUser(${u.id})" title="删除"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><i class="fas fa-users"></i><p>暂无用户数据</p></div>'}`;
 }
 
 async function renderResources() {
@@ -435,6 +437,34 @@ async function deleteUser(id) {
     showConfirm('确定删除该用户？', async () => {
         try { await Api.deleteUser(id); showToast('删除成功'); renderUsers(); } catch (error) { showToast(error.message, 'error'); }
     });
+}
+
+function showEditUserModal(userId) {
+    const user = window.usersList?.find(u => u.id === userId);
+    if (!user) { showToast('用户不存在', 'error'); return; }
+    
+    const isAdmin = user.role === 'admin';
+    const modal = document.createElement('div');
+    modal.className = 'modal show'; modal.id = 'editUserModal';
+    modal.innerHTML = `<div class="modal-content"><div class="modal-header"><h3>编辑用户</h3><span class="modal-close" onclick="this.closest('.modal').remove()">&times;</span></div><div class="modal-body"><form onsubmit="updateUser(event, ${userId})"><div class="form-group"><label>用户名</label><input type="text" name="username" value="${user.username}" disabled style="background:#f5f5f5"></div><div class="form-group"><label>姓名</label><input type="text" name="real_name" value="${user.real_name || ''}"></div><div class="form-group"><label>邮箱</label><input type="email" name="email" value="${user.email || ''}"></div><div class="form-group"><label>角色</label>${isAdmin ? `<input type="text" value="管理员" disabled style="background:#f5f5f5"><input type="hidden" name="role" value="admin"><p style="color:#f59e0b;font-size:12px;margin-top:4px">管理员角色不可修改</p>` : `<select name="role"><option value="student" ${user.role === 'student' ? 'selected' : ''}>学生</option><option value="teacher" ${user.role === 'teacher' ? 'selected' : ''}>教师</option><option value="mentor" ${user.role === 'mentor' ? 'selected' : ''}>企业导师</option></select>`}</div><div class="form-group"><label>状态</label><select name="status"><option value="1" ${user.status == 1 ? 'selected' : ''}>正常</option><option value="0" ${user.status == 0 ? 'selected' : ''}>禁用</option></select></div><button type="submit" class="btn btn-primary btn-block">保存</button></form></div></div>`;
+    document.body.appendChild(modal);
+}
+
+async function updateUser(event, userId) {
+    event.preventDefault();
+    const form = event.target;
+    try {
+        await Api.updateUser({ 
+            id: userId, 
+            real_name: form.real_name.value, 
+            email: form.email.value,
+            role: form.role.value, 
+            status: form.status.value 
+        });
+        document.getElementById('editUserModal').remove();
+        showToast('更新成功'); 
+        renderUsers();
+    } catch (error) { showToast(error.message, 'error'); }
 }
 
 function showConfirm(message, onConfirm) {
