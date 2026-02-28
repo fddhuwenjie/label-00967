@@ -24,7 +24,7 @@ services:
     build: ./backend
     container_name: course_backend
     ports:
-      - "8080:80"
+      - "8100:80"
     environment:
       DB_HOST: mysql
       DB_DATABASE: course_platform
@@ -41,7 +41,7 @@ services:
     build: ./frontend-user
     container_name: course_frontend_user
     ports:
-      - "8081:80"
+      - "8101:80"
     depends_on:
       - backend
 
@@ -49,7 +49,7 @@ services:
     build: ./frontend-admin
     container_name: course_frontend_admin
     ports:
-      - "8082:80"
+      - "8102:80"
     depends_on:
       - backend
 

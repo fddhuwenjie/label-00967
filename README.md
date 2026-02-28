@@ -109,9 +109,9 @@ SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
 
 | 服务 | Docker 地址 | 说明 |
 |------|-------------|------|
-| 用户前端 | http://localhost:8081 | 学生/教师/导师使用 |
-| 管理后台 | http://localhost:8082 | 管理员使用 |
-| 后端 API | http://localhost:8080 | RESTful API |
+| 用户前端 | http://localhost:8101 | 学生/教师/导师使用 |
+| 管理后台 | http://localhost:8102 | 管理员使用 |
+| 后端 API | http://localhost:8100 | RESTful API |
 | MySQL | localhost:3307 | 数据库 |
 
 ## 测试账号
