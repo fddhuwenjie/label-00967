@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function initApp() {
     updateHeaderUser();
+    updateSidebarMenu();
     handleRoute();
     window.addEventListener('hashchange', handleRoute);
 }
@@ -18,6 +19,36 @@ function initApp() {
 function updateHeaderUser() {
     const user = state.user;
     document.getElementById('headerUser').innerHTML = user ? `<span>${user.real_name || user.username}</span><button class="btn btn-sm" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>` : '';
+}
+
+// 根据角色显示/隐藏菜单
+function updateSidebarMenu() {
+    const user = state.user;
+    const role = user ? user.role : null;
+    
+    // 用户管理 - 仅管理员可见
+    const usersNav = document.querySelector('.nav-item[data-page="users"]');
+    if (usersNav) {
+        usersNav.style.display = (role === 'admin') ? '' : 'none';
+    }
+    
+    // 任务管理 - 管理员和教师可见（教师可发布任务）
+    const tasksNav = document.querySelector('.nav-item[data-page="tasks"]');
+    if (tasksNav) {
+        tasksNav.style.display = (role === 'admin' || role === 'teacher') ? '' : 'none';
+    }
+    
+    // 资源管理 - 管理员、教师、企业导师可见
+    const resourcesNav = document.querySelector('.nav-item[data-page="resources"]');
+    if (resourcesNav) {
+        resourcesNav.style.display = (role === 'admin' || role === 'teacher' || role === 'mentor') ? '' : 'none';
+    }
+    
+    // 论坛管理 - 管理员、教师可见
+    const forumNav = document.querySelector('.nav-item[data-page="forum"]');
+    if (forumNav) {
+        forumNav.style.display = (role === 'admin' || role === 'teacher') ? '' : 'none';
+    }
 }
 
 function handleRoute() {
@@ -31,6 +62,23 @@ function handleRoute() {
 
 async function loadPage(page) {
     const mainContent = document.getElementById('mainContent');
+    const role = state.user ? state.user.role : null;
+    
+    // 权限检查
+    const pagePermissions = {
+        'users': ['admin'],
+        'tasks': ['admin', 'teacher'],
+        'resources': ['admin', 'teacher', 'mentor'],
+        'forum': ['admin', 'teacher'],
+        'dashboard': ['admin', 'teacher', 'mentor']
+    };
+    
+    const allowedRoles = pagePermissions[page] || ['admin', 'teacher', 'mentor'];
+    if (!allowedRoles.includes(role)) {
+        mainContent.innerHTML = '<div class="empty-state"><i class="fas fa-lock"></i><p>您没有权限访问此页面</p></div>';
+        return;
+    }
+    
     mainContent.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> 加载中...</div>';
     try {
         switch (page) {
