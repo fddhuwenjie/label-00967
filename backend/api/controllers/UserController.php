@@ -55,8 +55,8 @@ class UserController extends BaseController {
             $this->db->prepare("DELETE FROM resource_progress WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM task_submissions WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM case_progress WHERE user_id = ?")->execute([$id]);
-            $this->db->prepare("DELETE FROM forum_replies WHERE author_id = ?")->execute([$id]);
-            $this->db->prepare("DELETE FROM forum_posts WHERE author_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM forum_replies WHERE user_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM forum_posts WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM notifications WHERE user_id = ?")->execute([$id]);
             // 删除用户
             $stmt = $this->db->prepare("DELETE FROM users WHERE id = ?");
