@@ -53,7 +53,7 @@ class UserController extends BaseController {
             $this->db->prepare("DELETE FROM resource_favorites WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM user_favorites WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM resource_progress WHERE user_id = ?")->execute([$id]);
-            $this->db->prepare("DELETE FROM task_submissions WHERE student_id = ?")->execute([$id]);
+            $this->db->prepare("DELETE FROM task_submissions WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM case_progress WHERE user_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM forum_replies WHERE author_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM forum_posts WHERE author_id = ?")->execute([$id]);
