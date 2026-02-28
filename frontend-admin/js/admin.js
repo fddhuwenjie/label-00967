@@ -421,8 +421,49 @@ async function showSubmissions(taskId) {
         modal.className = 'modal show'; modal.id = 'submissionsModal';
         const hasData = data && data.length > 0;
         const isAdmin = state.user && state.user.role === 'admin';
-        modal.innerHTML = `<div class="modal-content" style="max-width:900px"><div class="modal-header"><h3>提交列表</h3><span class="modal-close" onclick="this.closest('.modal').remove()">&times;</span></div><div class="modal-body">${hasData ? `<div class="table-responsive"><table class="table"><thead><tr><th>学生</th><th>内容</th><th>状态</th><th>分数</th>${isAdmin ? '<th>操作</th>' : ''}</tr></thead><tbody>${data.map(s => `<tr><td>${s.real_name || s.username}</td><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis">${(s.content || '').substring(0, 80)}${(s.content || '').length > 80 ? '...' : ''}</td><td>${s.status === 'graded' ? '已批阅' : '待批阅'}</td><td>${s.score ?? '-'}</td>${isAdmin ? `<td>${s.status !== 'graded' ? `<button class="btn btn-sm btn-primary" onclick="showGradeModal(${s.id})">批阅</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无学生提交</p></div>'}</div></div>`;
+        const pendingCount = data ? data.filter(s => s.status !== 'graded').length : 0;
+        modal.innerHTML = `<div class="modal-content" style="max-width:1000px"><div class="modal-header"><h3>提交列表</h3><span class="modal-close" onclick="this.closest('.modal').remove()">&times;</span></div><div class="modal-body">${hasData ? `${isAdmin && pendingCount > 0 ? `<div style="margin-bottom:16px;display:flex;gap:12px;align-items:center"><button class="btn btn-primary" onclick="showBatchGradeModal(${taskId})"><i class="fas fa-check-double"></i> 批量批阅 (${pendingCount}份待批)</button><span style="color:var(--text-muted);font-size:0.9rem">可一次性为多份作业打分</span></div>` : ''}<div class="table-responsive"><table class="table"><thead><tr>${isAdmin ? '<th><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>' : ''}<th>学生</th><th>内容</th><th>状态</th><th>分数</th>${isAdmin ? '<th>操作</th>' : ''}</tr></thead><tbody>${data.map(s => `<tr data-id="${s.id}"><td ${!isAdmin ? 'style="display:none"' : ''}><input type="checkbox" class="submission-checkbox" value="${s.id}" ${s.status === 'graded' ? 'disabled' : ''}></td><td>${s.real_name || s.username}</td><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis">${(s.content || '').substring(0, 80)}${(s.content || '').length > 80 ? '...' : ''}</td><td>${s.status === 'graded' ? '<span style="color:#10b981">已批阅</span>' : '<span style="color:#f59e0b">待批阅</span>'}</td><td>${s.score ?? '-'}</td>${isAdmin ? `<td>${s.status !== 'graded' ? `<button class="btn btn-sm btn-primary" onclick="showGradeModal(${s.id})">批阅</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无学生提交</p></div>'}</div></div>`;
         document.body.appendChild(modal);
+        window.currentTaskId = taskId;
+        window.currentSubmissions = data;
+    } catch (error) { showToast(error.message, 'error'); }
+}
+
+function toggleSelectAll(checkbox) {
+    document.querySelectorAll('.submission-checkbox:not(:disabled)').forEach(cb => cb.checked = checkbox.checked);
+}
+
+function showBatchGradeModal(taskId) {
+    const selected = Array.from(document.querySelectorAll('.submission-checkbox:checked')).map(cb => parseInt(cb.value));
+    const pending = window.currentSubmissions ? window.currentSubmissions.filter(s => s.status !== 'graded') : [];
+    const toGrade = selected.length > 0 ? pending.filter(s => selected.includes(s.id)) : pending;
+    
+    if (toGrade.length === 0) {
+        showToast('没有待批阅的作业', 'error');
+        return;
+    }
+    
+    document.getElementById('submissionsModal')?.remove();
+    const modal = document.createElement('div');
+    modal.className = 'modal show'; modal.id = 'batchGradeModal';
+    modal.innerHTML = `<div class="modal-content" style="max-width:600px"><div class="modal-header"><h3>批量批阅 (${toGrade.length}份)</h3><span class="modal-close" onclick="this.closest('.modal').remove()">&times;</span></div><div class="modal-body"><form onsubmit="submitBatchGrade(event)"><p style="color:var(--text-muted);margin-bottom:16px">将为以下 ${toGrade.length} 份作业统一打分：</p><div style="max-height:150px;overflow-y:auto;margin-bottom:16px;padding:12px;background:var(--bg-card);border-radius:8px">${toGrade.map(s => `<div style="padding:4px 0;border-bottom:1px solid var(--border-light)">${s.real_name || s.username}</div>`).join('')}</div><div class="form-group"><label>统一分数</label><input type="number" name="score" min="0" max="100" required placeholder="0-100"></div><div class="form-group"><label>统一反馈（可选）</label><textarea name="feedback" rows="3" placeholder="输入统一的反馈内容"></textarea></div><input type="hidden" name="ids" value="${toGrade.map(s => s.id).join(',')}"><button type="submit" class="btn btn-primary btn-block">确认批量批阅</button></form></div></div>`;
+    document.body.appendChild(modal);
+}
+
+async function submitBatchGrade(event) {
+    event.preventDefault();
+    const form = event.target;
+    const ids = form.ids.value.split(',').map(id => parseInt(id));
+    const score = parseInt(form.score.value);
+    const feedback = form.feedback.value;
+    
+    const submissions = ids.map(id => ({ submission_id: id, score, feedback }));
+    
+    try {
+        await Api.batchGradeSubmissions({ submissions });
+        document.getElementById('batchGradeModal').remove();
+        showToast(`批量批阅成功，共批阅 ${ids.length} 份作业`);
+        renderTasks();
     } catch (error) { showToast(error.message, 'error'); }
 }
 

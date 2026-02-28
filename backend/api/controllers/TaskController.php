@@ -122,6 +122,43 @@ class TaskController extends BaseController {
         Response::success(null, '批阅成功');
     }
 
+    /**
+     * 批量批阅 - 按任务/班级批量更新分数和反馈
+     */
+    public function batchGrade() {
+        Auth::requireRole(['admin']);
+        $data = $this->getJsonInput();
+        
+        if (empty($data['submissions']) || !is_array($data['submissions'])) {
+            Response::error('请提供要批阅的提交列表');
+        }
+        
+        $successCount = 0;
+        $this->db->beginTransaction();
+        
+        try {
+            $stmt = $this->db->prepare("UPDATE task_submissions SET score = ?, feedback = ?, status = 'graded', graded_at = NOW() WHERE id = ?");
+            
+            foreach ($data['submissions'] as $item) {
+                if (!isset($item['submission_id']) || !isset($item['score'])) {
+                    continue;
+                }
+                $stmt->execute([
+                    $item['score'],
+                    $item['feedback'] ?? '',
+                    $item['submission_id']
+                ]);
+                $successCount++;
+            }
+            
+            $this->db->commit();
+            Response::success(['graded_count' => $successCount], "批量批阅成功，共批阅 {$successCount} 份作业");
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('批量批阅失败: ' . $e->getMessage());
+        }
+    }
+
     public function submissions() {
         Auth::requireRole(['admin', 'teacher', 'mentor']);
         $taskId = $this->getParam('task_id');

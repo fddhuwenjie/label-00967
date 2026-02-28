@@ -80,6 +80,7 @@ $routes = [
     'tasks/create' => 'TaskController@create',
     'tasks/submit' => 'TaskController@submit',
     'tasks/grade' => 'TaskController@grade',
+    'tasks/batch-grade' => 'TaskController@batchGrade',
     'tasks/submissions' => 'TaskController@submissions',
     'tasks/class-report' => 'TaskController@classReport',
     'forum/categories' => 'ForumController@categories',

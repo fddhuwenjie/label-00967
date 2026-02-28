@@ -35,6 +35,7 @@ class Api {
     static createTask(data) { return this.post('/tasks/create', data); }
     static getSubmissions(task_id) { return this.get('/tasks/submissions', { task_id }); }
     static gradeSubmission(data) { return this.post('/tasks/grade', data); }
+    static batchGradeSubmissions(data) { return this.post('/tasks/batch-grade', data); }
     static getForumPosts(params = {}) { return this.get('/forum/posts', params); }
     static getPendingPosts() { return this.get('/forum/pending'); }
     static auditPost(id, action) { return this.post('/forum/audit', { id, action }); }

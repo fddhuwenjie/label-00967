@@ -18,7 +18,7 @@ docker-compose down -v && docker-compose up --build -d
 ### 方式二：宝塔面板直接部署（生产环境）
 
 #### 1. 环境要求
-- PHP 7.4+（需启用 pdo_mysql、curl 扩展）
+- PHP 7.4+ (Docker镜像使用PHP 8.2)（需启用 pdo_mysql、curl 扩展）
 - MySQL 5.7+
 - Apache/Nginx
 
@@ -230,7 +230,7 @@ CONCURRENT=200 REQUESTS=2000 ./backend/scripts/pressure_test.sh
 
 ### 技术栈
 
-- 后端：PHP 7.4 + Apache
+- 后端：PHP 8.2 + Apache (Docker)
 - 数据库：MySQL 5.7/8.0
 - 前端：原生 HTML/CSS/JavaScript + Mermaid.js
 - 部署：Docker Compose / 宝塔面板
