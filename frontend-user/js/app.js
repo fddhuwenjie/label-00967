@@ -478,8 +478,8 @@ async function renderTasksPage() {
     }
     const { data } = await Api.getTasks({ pageSize: 20 });
     const { list } = data;
-    const statusNames = { submitted: '已提交', graded: '已批阅', pending: '待提交' };
-    mainContent.innerHTML = `<div class="page-header"><h2>任务管理</h2><p>查看和提交学习任务</p></div>${list.length ? `<div class="task-list">${list.map(item => { const status = item.my_submission?.status || 'pending'; return `<div class="task-item"><div class="task-info"><h4>${item.title}</h4><div class="task-meta"><span><i class="fas fa-user"></i> ${item.creator_name}</span><span><i class="fas fa-clock"></i> 截止: ${item.deadline ? formatDate(item.deadline) : '无限制'}</span></div></div><div class="d-flex align-center gap-2"><span class="task-status status-${status}">${statusNames[status]}</span><a href="#/tasks/${item.id}" class="btn btn-sm btn-primary">查看详情</a></div></div>`; }).join('')}</div>` : '<div class="empty-state"><i class="fas fa-tasks"></i><p>暂无任务</p></div>'}`;
+    const statusNames = { submitted: '已提交', graded: '已批阅', pending: '待提交', expired: '已截止' };
+    mainContent.innerHTML = `<div class="page-header"><h2>任务管理</h2><p>查看和提交学习任务</p></div>${list.length ? `<div class="task-list">${list.map(item => { let status = item.my_submission?.status || 'pending'; const isExpired = item.deadline && new Date(item.deadline) < new Date(); if (status === 'pending' && isExpired) status = 'expired'; return `<div class="task-item"><div class="task-info"><h4>${item.title}</h4><div class="task-meta"><span><i class="fas fa-user"></i> ${item.creator_name}</span><span style="${isExpired ? 'color:#ef4444' : ''}"><i class="fas fa-clock"></i> 截止: ${item.deadline ? formatDate(item.deadline) : '无限制'}${isExpired && !item.my_submission?.status ? ' (已截止)' : ''}</span></div></div><div class="d-flex align-center gap-2"><span class="task-status status-${status}">${statusNames[status]}</span><a href="#/tasks/${item.id}" class="btn btn-sm btn-primary">查看详情</a></div></div>`; }).join('')}</div>` : '<div class="empty-state"><i class="fas fa-tasks"></i><p>暂无任务</p></div>'}`;
 }
 
 async function renderTaskDetailPage(taskId) {
@@ -488,9 +488,49 @@ async function renderTaskDetailPage(taskId) {
     const mainContent = document.getElementById('mainContent');
     const { data: task } = await Api.getTask(taskId);
     
-    // 判断是否已提交（提交后不可再次提交）
     const hasSubmitted = task.my_submission && task.my_submission.status;
     const isGraded = task.my_submission?.status === 'graded';
+    const isExpired = task.deadline && new Date(task.deadline) < new Date();
+    const canSubmit = !hasSubmitted && !isExpired;
+    
+    let submitSection = '';
+    if (isGraded) {
+        submitSection = `
+            <div style="padding:20px;background:rgba(16,185,129,0.1);border-radius:12px;margin-bottom:20px">
+                <p style="font-size:1.5rem;font-weight:700;color:#10b981">${task.my_submission.score}/${task.max_score}</p>
+                <p style="color:var(--text-secondary);margin-top:8px">反馈: ${task.my_submission.feedback || '无'}</p>
+            </div>
+            <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
+                <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
+            </div>`;
+    } else if (hasSubmitted) {
+        submitSection = `
+            <div style="padding:20px;background:rgba(99,102,241,0.1);border-radius:12px;margin-bottom:20px;text-align:center">
+                <i class="fas fa-check-circle" style="font-size:2rem;color:#6366f1;margin-bottom:10px"></i>
+                <p style="color:#6366f1;font-weight:600">已提交，等待批阅</p>
+            </div>
+            <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
+                <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
+            </div>`;
+    } else if (isExpired) {
+        submitSection = `
+            <div style="padding:20px;background:rgba(239,68,68,0.1);border-radius:12px;text-align:center">
+                <i class="fas fa-times-circle" style="font-size:2rem;color:#ef4444;margin-bottom:10px"></i>
+                <p style="color:#ef4444;font-weight:600">任务已截止，无法提交</p>
+                <p style="color:var(--text-muted);margin-top:8px;font-size:0.9rem">截止时间: ${formatDate(task.deadline)}</p>
+            </div>`;
+    } else {
+        submitSection = `
+            <form onsubmit="submitTaskForm(event, ${taskId})">
+                <div class="form-group">
+                    <label>提交内容</label>
+                    <textarea name="content" rows="8" placeholder="请输入作业内容..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">提交作业</button>
+            </form>`;
+    }
     
     mainContent.innerHTML = `
         <a href="#/tasks" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回任务列表</a>
@@ -499,45 +539,26 @@ async function renderTaskDetailPage(taskId) {
             <div class="card">
                 <div class="card-header"><i class="fas fa-file-alt"></i> 任务内容</div>
                 <div class="card-body">
-                    <div style="color:var(--text-secondary);line-height:1.8">${task.content}</div>
-                    <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border-light);color:var(--text-muted)">
-                        <p><i class="fas fa-user"></i> 发布者: ${task.creator_name}</p>
-                        <p><i class="fas fa-clock"></i> 截止: ${task.deadline ? formatDate(task.deadline) : '无限制'}</p>
-                        <p><i class="fas fa-star"></i> 满分: ${task.max_score}分</p>
+                    <div style="color:var(--text-secondary);line-height:1.8;margin-bottom:24px">${task.content}</div>
+                    <div style="display:flex;flex-direction:column;gap:12px;padding:20px;background:rgba(99,102,241,0.05);border-radius:12px;border:1px solid var(--border-light)">
+                        <div style="display:flex;align-items:center;gap:10px;color:var(--text-muted)">
+                            <i class="fas fa-user" style="width:16px;text-align:center"></i>
+                            <span>发布者: ${task.creator_name}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;color:${isExpired ? '#ef4444' : 'var(--text-muted)'}">
+                            <i class="fas fa-clock" style="width:16px;text-align:center"></i>
+                            <span>截止: ${task.deadline ? formatDate(task.deadline) : '无限制'}${isExpired ? ' (已截止)' : ''}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;color:var(--text-muted)">
+                            <i class="fas fa-star" style="width:16px;text-align:center"></i>
+                            <span>满分: ${task.max_score}分</span>
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="card">
                 <div class="card-header"><i class="fas fa-paper-plane"></i> 我的提交</div>
-                <div class="card-body">
-                    ${isGraded ? `
-                        <div style="padding:20px;background:rgba(16,185,129,0.1);border-radius:12px;margin-bottom:20px">
-                            <p style="font-size:1.5rem;font-weight:700;color:#10b981">${task.my_submission.score}/${task.max_score}</p>
-                            <p style="color:var(--text-secondary);margin-top:8px">反馈: ${task.my_submission.feedback || '无'}</p>
-                        </div>
-                        <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
-                            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
-                            <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
-                        </div>
-                    ` : hasSubmitted ? `
-                        <div style="padding:20px;background:rgba(99,102,241,0.1);border-radius:12px;margin-bottom:20px;text-align:center">
-                            <i class="fas fa-check-circle" style="font-size:2rem;color:#6366f1;margin-bottom:10px"></i>
-                            <p style="color:#6366f1;font-weight:600">已提交，等待批阅</p>
-                        </div>
-                        <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
-                            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
-                            <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
-                        </div>
-                    ` : `
-                        <form onsubmit="submitTaskForm(event, ${taskId})">
-                            <div class="form-group">
-                                <label>提交内容</label>
-                                <textarea name="content" rows="8" placeholder="请输入作业内容..."></textarea>
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-block">提交作业</button>
-                        </form>
-                    `}
-                </div>
+                <div class="card-body">${submitSection}</div>
             </div>
         </div>
     `;

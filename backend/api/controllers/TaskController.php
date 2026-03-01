@@ -75,6 +75,16 @@ class TaskController extends BaseController {
     public function submit() {
         $auth = Auth::requireLogin();
         $data = $this->getJsonInput();
+
+        $stmt = $this->db->prepare("SELECT * FROM tasks WHERE id = ?");
+        $stmt->execute([$data['task_id']]);
+        $task = $stmt->fetch();
+        if (!$task) Response::error('任务不存在', 404);
+
+        if ($task['deadline'] && strtotime($task['deadline']) < time()) {
+            Response::error('任务已截止，无法提交');
+        }
+
         $stmt = $this->db->prepare("SELECT * FROM task_submissions WHERE user_id = ? AND task_id = ?");
         $stmt->execute([$auth['user_id'], $data['task_id']]);
         if ($stmt->fetch()) {

@@ -10,16 +10,36 @@ class Database {
     }
 
     public function getConnection() {
-        try {
-            $this->conn = new PDO(
-                "mysql:host={$this->host};dbname={$this->db_name};charset=utf8mb4",
-                $this->username, $this->password
-            );
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $this->conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-        } catch(PDOException $e) {
-            error_log("DB Error: " . $e->getMessage());
+        $maxRetries = 3;
+        $retryDelay = 2;
+
+        for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+            try {
+                $this->conn = new PDO(
+                    "mysql:host={$this->host};dbname={$this->db_name};charset=utf8mb4",
+                    $this->username, $this->password,
+                    [
+                        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                        PDO::ATTR_TIMEOUT => 5,
+                    ]
+                );
+                return $this->conn;
+            } catch(PDOException $e) {
+                error_log("DB Error (attempt $attempt/$maxRetries): " . $e->getMessage());
+                if ($attempt < $maxRetries) {
+                    sleep($retryDelay);
+                }
+            }
         }
-        return $this->conn;
+
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(503);
+        echo json_encode([
+            'code' => 503,
+            'message' => '数据库连接失败，请稍后重试',
+            'data' => null
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 }
