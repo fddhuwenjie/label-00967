@@ -332,9 +332,6 @@ async function renderCaseDetailPage(caseId, stageOrder = 1) {
     // 进度条
     const progressPercent = Math.round((progress.current_stage || 1) / caseData.total_stages * 100);
     
-    // 生成流程图 Mermaid 代码
-    const flowchartCode = generateFlowchart(stages, parseInt(stageOrder), progress);
-    
     mainContent.innerHTML = `
         <div class="d-flex justify-between align-center mb-3">
             <div>
@@ -348,16 +345,6 @@ async function renderCaseDetailPage(caseId, stageOrder = 1) {
         </div>
         
         <div class="progress-bar mb-3"><div class="progress-fill" style="width:${progressPercent}%"></div></div>
-        
-        <!-- 流程图展示 -->
-        <div class="card mb-3">
-            <div class="card-header"><i class="fas fa-project-diagram"></i> 项目流程图</div>
-            <div class="card-body" style="overflow-x:auto">
-                <div class="flowchart-container" id="flowchart-${caseId}">
-                    <pre class="mermaid">${flowchartCode}</pre>
-                </div>
-            </div>
-        </div>
         
         <div class="card mb-3">
             <div class="card-header"><i class="fas fa-map-signs"></i> ${stageData.title}</div>
@@ -397,62 +384,6 @@ async function renderCaseDetailPage(caseId, stageOrder = 1) {
             ${parseInt(stageOrder) < caseData.total_stages ? `<a href="#/cases/${caseId}/${parseInt(stageOrder) + 1}" class="btn btn-primary">下一阶段 <i class="fas fa-arrow-right"></i></a>` : `<button class="btn btn-success" onclick="completeCase(${caseId})"><i class="fas fa-trophy"></i> 完成案例</button>`}
         </div>
     `;
-    
-    // 渲染流程图
-    try {
-        await mermaid.run({ nodes: document.querySelectorAll('.mermaid') });
-    } catch (e) {
-        console.log('Mermaid render error:', e);
-    }
-}
-
-/**
- * 生成 Mermaid 流程图代码
- */
-function generateFlowchart(stages, currentStage, progress) {
-    if (!stages || stages.length === 0) {
-        return 'graph LR\n    A[开始] --> B[进行中] --> C[完成]';
-    }
-    
-    let completedStages = [];
-    try {
-        completedStages = progress.completed_stages ? JSON.parse(progress.completed_stages) : [];
-    } catch (e) {
-        completedStages = [];
-    }
-    
-    let code = 'graph LR\n';
-    let styles = [];
-    
-    stages.forEach((stage, idx) => {
-        const stageNum = idx + 1;
-        const nodeId = `S${stageNum}`;
-        const isCompleted = completedStages.includes(stageNum) || stageNum < currentStage;
-        const isCurrent = stageNum === currentStage;
-        
-        // 节点定义 - 简化标签，避免特殊字符
-        const label = stage.title.length > 8 ? stage.title.substring(0, 8) + '..' : stage.title;
-        code += `    ${nodeId}[${stageNum}. ${label}]\n`;
-        
-        // 连接线
-        if (idx < stages.length - 1) {
-            code += `    ${nodeId} --> S${stageNum + 1}\n`;
-        }
-        
-        // 收集样式
-        if (isCurrent) {
-            styles.push(`style ${nodeId} fill:#6366f1,stroke:#818cf8,stroke-width:3px,color:#fff`);
-        } else if (isCompleted) {
-            styles.push(`style ${nodeId} fill:#10b981,stroke:#059669,color:#fff`);
-        } else {
-            styles.push(`style ${nodeId} fill:#1a1a2e,stroke:#6366f1,color:#fff`);
-        }
-    });
-    
-    // 添加所有样式
-    styles.forEach(s => { code += `    ${s}\n`; });
-    
-    return code;
 }
 
 function selectOption(caseId, stageOrder, decisionId, optionIndex, btn) {
