@@ -414,9 +414,15 @@ function generateFlowchart(stages, currentStage, progress) {
         return 'graph LR\n    A[开始] --> B[进行中] --> C[完成]';
     }
     
-    const completedStages = progress.completed_stages ? JSON.parse(progress.completed_stages) : [];
+    let completedStages = [];
+    try {
+        completedStages = progress.completed_stages ? JSON.parse(progress.completed_stages) : [];
+    } catch (e) {
+        completedStages = [];
+    }
     
     let code = 'graph LR\n';
+    let styles = [];
     
     stages.forEach((stage, idx) => {
         const stageNum = idx + 1;
@@ -424,27 +430,27 @@ function generateFlowchart(stages, currentStage, progress) {
         const isCompleted = completedStages.includes(stageNum) || stageNum < currentStage;
         const isCurrent = stageNum === currentStage;
         
-        // 节点样式
-        let nodeStyle = '';
-        if (isCurrent) {
-            nodeStyle = `style ${nodeId} fill:#6366f1,stroke:#818cf8,stroke-width:3px,color:#fff`;
-        } else if (isCompleted) {
-            nodeStyle = `style ${nodeId} fill:#10b981,stroke:#059669,color:#fff`;
-        } else {
-            nodeStyle = `style ${nodeId} fill:#1a1a2e,stroke:#6366f1,color:#fff`;
-        }
-        
-        // 节点定义
-        const label = stage.title.length > 10 ? stage.title.substring(0, 10) + '...' : stage.title;
-        code += `    ${nodeId}["${stageNum}. ${label}"]\n`;
+        // 节点定义 - 简化标签，避免特殊字符
+        const label = stage.title.length > 8 ? stage.title.substring(0, 8) + '..' : stage.title;
+        code += `    ${nodeId}[${stageNum}. ${label}]\n`;
         
         // 连接线
         if (idx < stages.length - 1) {
             code += `    ${nodeId} --> S${stageNum + 1}\n`;
         }
         
-        code += `    ${nodeStyle}\n`;
+        // 收集样式
+        if (isCurrent) {
+            styles.push(`style ${nodeId} fill:#6366f1,stroke:#818cf8,stroke-width:3px,color:#fff`);
+        } else if (isCompleted) {
+            styles.push(`style ${nodeId} fill:#10b981,stroke:#059669,color:#fff`);
+        } else {
+            styles.push(`style ${nodeId} fill:#1a1a2e,stroke:#6366f1,color:#fff`);
+        }
     });
+    
+    // 添加所有样式
+    styles.forEach(s => { code += `    ${s}\n`; });
     
     return code;
 }
@@ -550,7 +556,60 @@ async function renderTaskDetailPage(taskId) {
     if (state.user.role !== 'student') { showToast('任务管理仅对学生开放', 'error'); window.location.hash = '#/'; return; }
     const mainContent = document.getElementById('mainContent');
     const { data: task } = await Api.getTask(taskId);
-    mainContent.innerHTML = `<a href="#/tasks" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回任务列表</a><h2 class="mt-1 mb-3">${task.title}</h2><div class="grid grid-2"><div class="card"><div class="card-header"><i class="fas fa-file-alt"></i> 任务内容</div><div class="card-body"><div style="color:var(--text-secondary);line-height:1.8">${task.content}</div><div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border-light);color:var(--text-muted)"><p><i class="fas fa-user"></i> 发布者: ${task.creator_name}</p><p><i class="fas fa-clock"></i> 截止: ${task.deadline ? formatDate(task.deadline) : '无限制'}</p><p><i class="fas fa-star"></i> 满分: ${task.max_score}分</p></div></div></div><div class="card"><div class="card-header"><i class="fas fa-paper-plane"></i> 我的提交</div><div class="card-body">${task.my_submission?.status === 'graded' ? `<div style="padding:20px;background:rgba(16,185,129,0.1);border-radius:12px;margin-bottom:20px"><p style="font-size:1.5rem;font-weight:700;color:#10b981">${task.my_submission.score}/${task.max_score}</p><p style="color:var(--text-secondary);margin-top:8px">反馈: ${task.my_submission.feedback || '无'}</p></div>` : ''}<form onsubmit="submitTaskForm(event, ${taskId})"><div class="form-group"><label>提交内容</label><textarea name="content" rows="8" placeholder="请输入作业内容...">${task.my_submission?.content || ''}</textarea></div><button type="submit" class="btn btn-primary btn-block">${task.my_submission ? '重新提交' : '提交作业'}</button></form></div></div></div>`;
+    
+    // 判断是否已提交（提交后不可再次提交）
+    const hasSubmitted = task.my_submission && task.my_submission.status;
+    const isGraded = task.my_submission?.status === 'graded';
+    
+    mainContent.innerHTML = `
+        <a href="#/tasks" style="color:var(--text-muted)"><i class="fas fa-arrow-left"></i> 返回任务列表</a>
+        <h2 class="mt-1 mb-3">${task.title}</h2>
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-file-alt"></i> 任务内容</div>
+                <div class="card-body">
+                    <div style="color:var(--text-secondary);line-height:1.8">${task.content}</div>
+                    <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border-light);color:var(--text-muted)">
+                        <p><i class="fas fa-user"></i> 发布者: ${task.creator_name}</p>
+                        <p><i class="fas fa-clock"></i> 截止: ${task.deadline ? formatDate(task.deadline) : '无限制'}</p>
+                        <p><i class="fas fa-star"></i> 满分: ${task.max_score}分</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-paper-plane"></i> 我的提交</div>
+                <div class="card-body">
+                    ${isGraded ? `
+                        <div style="padding:20px;background:rgba(16,185,129,0.1);border-radius:12px;margin-bottom:20px">
+                            <p style="font-size:1.5rem;font-weight:700;color:#10b981">${task.my_submission.score}/${task.max_score}</p>
+                            <p style="color:var(--text-secondary);margin-top:8px">反馈: ${task.my_submission.feedback || '无'}</p>
+                        </div>
+                        <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
+                            <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
+                        </div>
+                    ` : hasSubmitted ? `
+                        <div style="padding:20px;background:rgba(99,102,241,0.1);border-radius:12px;margin-bottom:20px;text-align:center">
+                            <i class="fas fa-check-circle" style="font-size:2rem;color:#6366f1;margin-bottom:10px"></i>
+                            <p style="color:#6366f1;font-weight:600">已提交，等待批阅</p>
+                        </div>
+                        <div style="padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-light)">
+                            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:8px">我的提交内容：</p>
+                            <p style="color:var(--text-secondary)">${task.my_submission.content || ''}</p>
+                        </div>
+                    ` : `
+                        <form onsubmit="submitTaskForm(event, ${taskId})">
+                            <div class="form-group">
+                                <label>提交内容</label>
+                                <textarea name="content" rows="8" placeholder="请输入作业内容..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">提交作业</button>
+                        </form>
+                    `}
+                </div>
+            </div>
+        </div>
+    `;
 }
 
 async function submitTaskForm(event, taskId) {

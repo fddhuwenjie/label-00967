@@ -114,8 +114,8 @@ class TaskController extends BaseController {
     }
 
     public function grade() {
-        // 只有管理员可以批阅任务
-        Auth::requireRole(['admin']);
+        // 管理员和教师可以批阅任务
+        Auth::requireRole(['admin', 'teacher']);
         $data = $this->getJsonInput();
         $this->db->prepare("UPDATE task_submissions SET score = ?, feedback = ?, status = 'graded', graded_at = NOW() WHERE id = ?")
             ->execute([$data['score'], $data['feedback'] ?? '', $data['submission_id']]);
@@ -126,7 +126,7 @@ class TaskController extends BaseController {
      * 批量批阅 - 按任务/班级批量更新分数和反馈
      */
     public function batchGrade() {
-        Auth::requireRole(['admin']);
+        Auth::requireRole(['admin', 'teacher']);
         $data = $this->getJsonInput();
         
         if (empty($data['submissions']) || !is_array($data['submissions'])) {
