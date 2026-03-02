@@ -109,8 +109,8 @@ SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
 
 | 服务 | Docker 地址 | 说明 |
 |------|-------------|------|
-| 用户前端 | http://localhost:8101 | 学生/教师/导师使用 |
-| 管理后台 | http://localhost:8102 | 管理员使用 |
+| 用户前端 | http://localhost:8081 | 学生/教师/导师使用 |
+| 管理后台 | http://localhost:8082 | 管理员/教师使用 |
 | 后端 API | http://localhost:8100 | RESTful API |
 | MySQL | localhost:3307 | 数据库 |
 
@@ -208,6 +208,48 @@ SetEnv SSO_SERVER_URL "https://sso.your-school.edu"
 - 每日自动备份（保留30天）
 - 论坛内容教师审核机制
 
+### 自测情况
+
+#### 1. 用户认证与权限管理
+- 使用 admin/password 登录管理后台（http://localhost:8082），验证管理员权限，可查看数据概览、用户管理、资源管理、任务管理和论坛管理
+- 使用 teacher1/password 登录管理后台，验证教师权限，教师可发布任务、查看提交、批阅作业（单个/批量）、管理论坛
+- 使用 student/password 登录用户前端（http://localhost:8081），验证学生权限，可浏览资源、学习案例、接收任务和参与论坛
+- 使用 mentor1/password 登录管理后台，验证企业导师权限，可管理资源和查看任务提交
+
+#### 2. 资源中心功能测试
+- 按类型（课件/视频/文档/模板）筛选资源，验证筛选结果准确性
+- 按知识点（需求分析/系统设计/编码实现等）筛选资源，下拉框选择后页面正确停留在资源中心
+- 按难度等级（初级/中级/高级）筛选资源
+- 使用关键词搜索资源，验证搜索结果包含匹配内容
+- 点击资源查看预览弹窗，PDF和文档类资源显示文件信息卡片，视频资源支持在线播放
+- 收藏资源后在个人中心查看收藏列表
+- 下载资源并验证下载计数正确更新
+
+#### 3. 案例学习模块测试
+- 进入案例列表，查看3个企业案例（农业信息化、小型电商、校园APP）
+- 进入案例详情，逐步完成各阶段决策选择题
+- 验证决策反馈信息包含企业实际方案对比
+- 退出后重新进入案例，验证学习进度保存正常
+
+#### 4. 任务管理测试
+- 教师在管理后台创建新任务，设置标题、内容、截止时间、满分值
+- 学生在用户前端查看任务列表，已过截止日期的任务显示"已截止"状态
+- 学生提交作业内容，过期任务无法提交
+- 教师在管理后台点击"查看提交"可查看提交列表，对单份作业进行批阅打分
+- 教师使用批量批阅功能同时为多份作业评分
+
+#### 5. 交流论坛测试
+- 查看论坛分区列表（需求分析、系统设计、编码实现等6个分区）
+- 点击进入具体分区查看帖子列表
+- 学生发帖后状态为"待审核"，教师/导师发帖直接通过
+- 教师在管理后台审核待审核帖子和回复（通过/拒绝）
+- 帖子置顶功能：教师可将重要帖子置顶显示
+
+#### 6. 安全与性能测试
+- IP限流：验证同一IP每分钟超过100次请求后返回429状态码
+- JWT认证：验证未登录状态下访问受保护接口返回401错误
+- 密码安全：数据库中密码使用bcrypt加盐哈希存储
+
 ### 压力测试
 
 运行压力测试脚本验证系统性能：
@@ -231,7 +273,7 @@ CONCURRENT=200 REQUESTS=2000 ./backend/scripts/pressure_test.sh
 ### 技术栈
 
 - 后端：PHP 8.2 + Apache (Docker)
-- 数据库：MySQL 5.7/8.0
+- 数据库：MySQL 8.0
 - 前端：原生 HTML/CSS/JavaScript + Mermaid.js
 - 部署：Docker Compose / 宝塔面板
 
@@ -242,15 +284,26 @@ CONCURRENT=200 REQUESTS=2000 ./backend/scripts/pressure_test.sh
 | 接口 | 方法 | 说明 |
 |------|------|------|
 | /auth/login | POST | 用户登录 |
+| /auth/register | POST | 用户注册 |
 | /auth/sso-login | GET | SSO登录跳转 |
 | /resources | GET | 资源列表（支持筛选） |
 | /resources/preview | GET | 资源预览 |
 | /resources/save-progress | POST | 保存播放进度 |
+| /resources/favorite | POST | 收藏/取消收藏 |
 | /cases | GET | 案例列表 |
 | /cases/stage | GET | 获取案例阶段 |
+| /cases/submit-decision | POST | 提交决策选择 |
 | /tasks | GET | 任务列表 |
+| /tasks/create | POST | 创建任务 |
+| /tasks/submit | POST | 提交作业 |
+| /tasks/grade | POST | 批阅作业 |
+| /tasks/batch-grade | POST | 批量批阅 |
 | /tasks/class-report | GET | 班级成绩报表 |
-| /forum/posts | GET | 论坛帖子 |
+| /forum/categories | GET | 论坛分区列表 |
+| /forum/posts | GET | 论坛帖子列表 |
+| /forum/create-post | POST | 发表帖子 |
+| /forum/reply | POST | 回复帖子 |
 | /forum/audit | POST | 审核帖子 |
+| /forum/toggle-top | POST | 置顶/取消置顶 |
+| /upload | POST | 文件上传 |
 | /upload/batch | POST | 批量上传 |
-| /upload/init-chunk | POST | 分片上传初始化 |

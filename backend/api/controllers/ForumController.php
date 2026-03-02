@@ -12,19 +12,18 @@ class ForumController extends BaseController {
         $categoryId = $this->getParam('category_id');
         $status = $this->getParam('status');
         
-        // 默认只显示已审核的帖子，管理员可查看所有状态
         $auth = Auth::getCurrentUser();
         if ($auth && in_array($auth['role'], ['admin', 'teacher'])) {
-            $where = $status ? "status = ?" : "1=1";
+            $where = $status ? "p.status = ?" : "1=1";
             $params = $status ? [$status] : [];
         } else {
-            $where = "status = 'approved'";
+            $where = "p.status = 'approved'";
             $params = [];
         }
         
-        if ($categoryId) { $where .= " AND category_id = ?"; $params[] = $categoryId; }
+        if ($categoryId) { $where .= " AND p.category_id = ?"; $params[] = $categoryId; }
         
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM forum_posts WHERE $where");
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM forum_posts p WHERE $where");
         $stmt->execute($params);
         $total = $stmt->fetchColumn();
         

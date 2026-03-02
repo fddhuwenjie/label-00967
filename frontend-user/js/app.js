@@ -21,8 +21,9 @@ function updateNavUser() {
 }
 
 function handleRoute() {
-    const hash = window.location.hash.slice(2) || 'home';
-    const [page, ...params] = hash.split('/');
+    const fullHash = window.location.hash.slice(2) || 'home';
+    const hashWithoutQuery = fullHash.split('?')[0];
+    const [page, ...params] = hashWithoutQuery.split('/');
     const pageName = routes[page] || 'home';
     document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.page === pageName));
     state.currentPage = pageName;
@@ -173,10 +174,11 @@ async function previewResource(id, type) {
         modal.id = 'previewModal';
         
         let previewContent = '';
+        const typeNames = { courseware: '课件', video: '视频教程', document: '案例文档', template: '工具模板' };
+        const diffNames = { beginner: '初级', intermediate: '中级', advanced: '高级' };
         if (data.file_type === 'mp4' || data.file_type === 'webm' || data.file_type === 'ogg') {
-            // 视频预览 - 支持断点续播
             previewContent = `
-                <video id="videoPlayer" controls style="width:100%;max-height:70vh" data-resource-id="${id}">
+                <video id="videoPlayer" controls style="width:100%;max-height:70vh;border-radius:8px" data-resource-id="${id}">
                     <source src="${data.preview_url}" type="video/${data.file_type}">
                     您的浏览器不支持视频播放
                 </video>
@@ -185,9 +187,26 @@ async function previewResource(id, type) {
                 </div>
             `;
         } else if (data.file_type === 'pdf') {
-            previewContent = `<iframe src="${data.preview_url}" style="width:100%;height:70vh;border:none"></iframe>`;
+            previewContent = `
+                <div style="text-align:center;padding:40px 20px">
+                    <i class="fas fa-file-pdf" style="font-size:4rem;color:#ef4444;margin-bottom:20px"></i>
+                    <h3 style="margin-bottom:8px">${data.title}</h3>
+                    <p style="color:var(--text-muted);margin-bottom:8px">类型: ${typeNames[data.type] || data.type} | 格式: PDF</p>
+                    <p style="color:var(--text-secondary);margin-bottom:24px">${data.duration ? '时长: ' + Math.floor(data.duration/60) + '分钟' : ''}</p>
+                    <p style="color:var(--text-muted);font-size:0.9rem">文件可通过下载按钮获取后在本地查看</p>
+                </div>`;
         } else if (['jpg', 'jpeg', 'png', 'gif'].includes(data.file_type)) {
-            previewContent = `<img src="${data.preview_url}" style="max-width:100%;max-height:70vh">`;
+            previewContent = `<img src="${data.preview_url}" style="max-width:100%;max-height:70vh;border-radius:8px">`;
+        } else {
+            const icons = { courseware: 'fa-file-powerpoint', video: 'fa-video', document: 'fa-file-alt', template: 'fa-file-alt' };
+            const colors = { courseware: '#6366f1', video: '#ef4444', document: '#10b981', template: '#f59e0b' };
+            previewContent = `
+                <div style="text-align:center;padding:40px 20px">
+                    <i class="fas ${icons[data.type] || 'fa-file'}" style="font-size:4rem;color:${colors[data.type] || '#6366f1'};margin-bottom:20px"></i>
+                    <h3 style="margin-bottom:8px">${data.title}</h3>
+                    <p style="color:var(--text-muted);margin-bottom:24px">类型: ${typeNames[data.type] || data.type}</p>
+                    <p style="color:var(--text-muted);font-size:0.9rem">请通过下载按钮获取文件后在本地查看</p>
+                </div>`;
         }
         
         modal.innerHTML = `
@@ -196,11 +215,12 @@ async function previewResource(id, type) {
                     <h3>${data.title}</h3>
                     <span class="modal-close" onclick="closePreviewModal()">&times;</span>
                 </div>
-                <div class="modal-body" style="padding:0">
+                <div class="modal-body" style="padding:16px">
                     ${previewContent}
                 </div>
             </div>
         `;
+        modal.addEventListener('click', (e) => { if (e.target === modal) closePreviewModal(); });
         document.body.appendChild(modal);
         
         // 视频断点续播

@@ -210,8 +210,8 @@ a { color: var(--primary-light); text-decoration: none; }
 .play-overlay i { font-size: 4rem; color: white; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
 
 /* Preview Modal */
-#previewModal .modal-content { max-width: 900px; }
-#previewModal .modal-body { background: #000; }
+#previewModal .modal-content { max-width: 900px; max-height: 90vh; overflow-y: auto; }
+#previewModal .modal-body { background: var(--bg-card); }
 #previewModal video { display: block; }
 
 /* Forum Pending Badge */
