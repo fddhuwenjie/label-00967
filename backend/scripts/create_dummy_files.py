@@ -1,8 +1,9 @@
 import re
 import os
 
-sql_file = '/Users/huwenjie/项目/967/backend/database/init.sql'
-base_dir = '/Users/huwenjie/项目/967/backend'
+script_dir = os.path.dirname(os.path.abspath(__file__))
+base_dir = os.path.dirname(script_dir)
+sql_file = os.path.join(base_dir, 'database', 'init.sql')
 
 with open(sql_file, 'r') as f:
     content = f.read()
